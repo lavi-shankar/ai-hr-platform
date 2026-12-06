@@ -1,0 +1,14 @@
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Secrets (never commit API keys)
+.env
+.env.local

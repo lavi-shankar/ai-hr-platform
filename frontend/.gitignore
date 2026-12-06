@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+build/
+.vercel/
+*.tsbuildinfo
+npm-debug.log*
+.env*
+!.env.example
