@@ -179,3 +179,69 @@ body {
 .btn-bouncy:active:not(:disabled) {
   transform: translateY(0) scale(0.96);
 }
+
+/* Shared wordmark */
+.brio-brand {
+  display: inline-block;
+  color: var(--brio-foreground);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-decoration: none;
+}
+.brio-brand-i {
+  display: inline-block;
+  position: relative;
+  width: 0.17em;
+  height: 0.69em;
+  margin-inline: 0.035em;
+  vertical-align: baseline;
+}
+.brio-brand-i::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 0.49em;
+  background: currentColor;
+  border-radius: 0.025em;
+}
+.brio-brand-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0.15em;
+  border-radius: 0.03em;
+  background: #10B981;
+}
+.brio-brand-bounce {
+  animation: brio-dot-bounce 480ms cubic-bezier(.25,.75,.35,1);
+}
+@keyframes brio-dot-bounce {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-0.38em); }
+  65% { transform: translateY(-0.08em); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brio-brand-bounce { animation: none; }
+}
+.brio-profile-menu { color: var(--brio-foreground); }
+
+/* Profile menu destinations */
+.brio-preferences > section,
+.brio-preferences section,
+.brio-preferences > form,
+.brio-preferences article {
+  border-radius: 0.875rem;
+}
+.brio-preferences input:not([type="radio"]):not([type="checkbox"]),
+.brio-preferences button,
+.brio-preferences a {
+  border-radius: 0.5rem;
+}
+.brio-profile-menu {
+  max-height: min(75dvh, 38rem);
+  overflow-y: auto;
+}

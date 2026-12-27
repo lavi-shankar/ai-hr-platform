@@ -15,15 +15,21 @@ export default function SettingsPage() {
   const [theme, setTheme] = useState<Theme>("system");
 
   useEffect(() => {
-    const saved = document.documentElement.dataset.theme;
-    if (saved === "system" || saved === "dark" || saved === "light") {
-      setTheme(saved);
-    }
+    const syncTheme = () => {
+      const saved = document.documentElement.dataset.theme;
+      if (saved === "system" || saved === "dark" || saved === "light") {
+        setTheme(saved);
+      }
+    };
+    syncTheme();
+    window.addEventListener("brio-theme-change", syncTheme);
+    return () => window.removeEventListener("brio-theme-change", syncTheme);
   }, []);
 
   const changeTheme = (nextTheme: Theme) => {
     setTheme(nextTheme);
     document.documentElement.dataset.theme = nextTheme;
+    window.dispatchEvent(new Event("brio-theme-change"));
     try {
       localStorage.setItem("brio_theme", nextTheme);
     } catch {
@@ -39,7 +45,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
+    <main className="brio-preferences mx-auto max-w-4xl px-6 py-10">
       <div className="mb-8">
         <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-[#111315]">
           Settings and privacy

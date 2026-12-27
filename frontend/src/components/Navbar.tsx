@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Brand from "@/components/Brand";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -15,12 +16,12 @@ const profileMenuItems = [
   {
     href: "/profile",
     label: "Profile & saved resume",
-    hint: "Target role and Green Flag status",
+    hint: "Manage your profile and target role",
   },
   {
     href: "/history",
     label: "Session history",
-    hint: "Past scores, pace, and transcripts",
+    hint: "Review saved session metrics",
   },
   {
     href: "/personalisation",
@@ -30,31 +31,30 @@ const profileMenuItems = [
   {
     href: "/settings",
     label: "Settings",
-    hint: "Camera, mic, and local privacy",
+    hint: "Appearance and local preferences",
   },
 ];
-
-export function Brand() {
-  return (
-    <Link
-      href="/"
-      className="inline-flex items-baseline font-display text-[24px] font-bold tracking-[-0.05em] text-[#111315]"
-      aria-label="brio home"
-    >
-      <span>br</span>
-      <span className="relative inline-flex flex-col items-center leading-none">
-        <span className="mb-[3px] block h-[5px] w-[5px] bg-[#10B981]" aria-hidden="true" />
-        <span className="inline-block h-[12px] w-[3.5px] bg-[#111315]" />
-      </span>
-      <span className="ml-[1px]">o</span>
-    </Link>
-  );
-}
 
 export default function Navbar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
+  const [themeOpen, setThemeOpen] = useState(false);
+
+  const openMenu = () => {
+    const current = document.documentElement.dataset.theme;
+    setTheme(current === "light" || current === "dark" ? current : "system");
+    setMenuOpen((prev) => !prev);
+    setThemeOpen(false);
+  };
+
+  const changeTheme = (value: "system" | "light" | "dark") => {
+    setTheme(value);
+    document.documentElement.dataset.theme = value;
+    window.dispatchEvent(new Event("brio-theme-change"));
+    try { localStorage.setItem("brio_theme", value); } catch { /* Storage may be unavailable. */ }
+  };
 
   // Close dropdown on outside click or Escape key
   useEffect(() => {
@@ -79,11 +79,13 @@ export default function Navbar() {
     setMenuOpen(false);
   }, [pathname]);
 
+  if (pathname === "/login" || pathname === "/signup") return null;
+
   return (
     <header className="sticky top-0 z-40 border-b border-[#E4E6EB] bg-[#FAFAF7]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-5 py-3 sm:px-6">
         <div className="contents">
-          <Brand />
+          <Brand className="text-[26px]" />
           <nav aria-label="Main navigation" className="order-3 mt-2 flex w-full items-center gap-1 overflow-x-auto pb-1 lg:order-none lg:mt-0 lg:w-auto lg:pb-0">
             {(pathname === "/"
               ? [navLinks[0], { href: "/#features", label: "Features" }, { href: "/#how-it-works", label: "How it works" }, ...navLinks.slice(1)]
@@ -112,9 +114,8 @@ export default function Navbar() {
           <div className="relative" ref={menuRef}>
             <button
               type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
+              onClick={openMenu}
               aria-expanded={menuOpen}
-              aria-haspopup="menu"
               aria-label="Profile menu"
               className={`btn-bouncy flex h-11 w-11 items-center justify-center rounded-full border ${
                 menuOpen
@@ -137,16 +138,12 @@ export default function Navbar() {
 
             {menuOpen && (
               <div
-                role="menu"
-                className="absolute right-0 mt-2 w-72 border border-[#111315] bg-white p-2"
+                className="brio-profile-menu absolute right-0 mt-2 w-72 rounded-xl border border-[#E4E6EB] bg-white p-2 shadow-lg"
               >
                 <div className="border-b border-[#E4E6EB] px-3 py-2.5">
                   <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold text-[#111315]">Student account</p>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#10B981]">
-                      <span className="h-1.5 w-1.5 bg-[#10B981]" />
-                      Active
-                    </span>
+                    <p className="text-sm font-semibold text-[#111315]">Account menu</p>
+
                   </div>
                   <p className="mt-0.5 text-xs text-[#525866]">
                     Manage your resume, history, and preferences
@@ -160,7 +157,7 @@ export default function Navbar() {
                       <Link
                         key={item.href}
                         href={item.href}
-                        role="menuitem"
+                        onClick={() => setMenuOpen(false)}
                         className={`btn-bouncy block rounded-sm px-3 py-2.5 ${
                           active
                             ? "bg-[#FAFAF7] text-[#111315]"
@@ -175,15 +172,37 @@ export default function Navbar() {
                       </Link>
                     );
                   })}
+                  <button
+                    type="button"
+                    onClick={() => setThemeOpen((value) => !value)}
+                    aria-expanded={themeOpen}
+                    className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-medium text-[#111315] hover:bg-[#FAFAF7]"
+                  >
+                    Appearance <span aria-hidden="true">{themeOpen ? "−" : "+"}</span>
+                  </button>
+                  {themeOpen && (
+                    <div className="mx-3 mb-2 flex flex-wrap gap-1.5 border-l border-[#E4E6EB] pl-3">
+                      {(["system", "light", "dark"] as const).map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={theme === value}
+                          onClick={() => changeTheme(value)}
+                          className={`rounded-md border px-2 py-1 text-xs capitalize ${theme === value ? "border-[#10B981] text-[#111315]" : "border-[#E4E6EB] text-[#525866]"}`}
+                        >
+                          {value}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="border-t border-[#E4E6EB] pt-1.5">
                   <Link
                     href="/login"
-                    role="menuitem"
                     className="btn-bouncy block rounded-sm px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50"
                   >
-                    Log out
+                    Go to login
                   </Link>
                 </div>
               </div>

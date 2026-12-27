@@ -18,7 +18,7 @@ export default function HistoryPage() {
   );
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10">
+    <main className="brio-preferences mx-auto max-w-5xl px-6 py-10">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-[#111315]">

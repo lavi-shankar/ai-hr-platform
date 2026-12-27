@@ -1,24 +1,6 @@
 import Link from "next/link";
 
-function Brand() {
-  return (
-    <Link
-      href="/"
-      className="inline-flex items-baseline font-display text-[26px] font-bold tracking-[-0.05em] text-[#111315]"
-      aria-label="brio home"
-    >
-      <span>br</span>
-      <span className="relative inline-flex flex-col items-center leading-none">
-        <span
-          className="mb-[3px] block h-[5px] w-[5px] bg-[#10B981]"
-          aria-hidden="true"
-        />
-        <span className="inline-block h-[13px] w-[4px] bg-[#111315]" />
-      </span>
-      <span className="ml-[1px]">o</span>
-    </Link>
-  );
-}
+import Brand from "@/components/Brand";
 
 const features = [
   {

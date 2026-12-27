@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Brand from "@/components/Brand";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabaseClient";
 
@@ -49,12 +50,10 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="brio-account-page flex min-h-[calc(100dvh-7rem)] items-center justify-center px-4 py-10 lg:min-h-[calc(100dvh-5rem)]">
+    <div className="brio-account-page flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="brio-account-card w-full max-w-md rounded-xl border p-6 shadow-sm sm:p-8">
         <div className="mb-6 text-center">
-          <Link href="/" className="font-display text-2xl font-bold tracking-tight">
-            Brio
-          </Link>
+          <Brand className="text-3xl" />
           <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">Create your account</h1>
           <p className="brio-account-muted mt-2 text-sm">
             Create your account to start practicing or evaluating candidates
