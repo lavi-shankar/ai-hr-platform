@@ -1,9 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+type Theme = "system" | "dark" | "light";
+
+const themes: { value: Theme; label: string; description: string }[] = [
+  { value: "system", label: "System default", description: "Match your device appearance" },
+  { value: "dark", label: "Dark", description: "Use a dark appearance" },
+  { value: "light", label: "Light", description: "Use a light appearance" },
+];
 
 export default function SettingsPage() {
   const [cleared, setCleared] = useState(false);
+  const [theme, setTheme] = useState<Theme>("system");
+
+  useEffect(() => {
+    const saved = document.documentElement.dataset.theme;
+    if (saved === "system" || saved === "dark" || saved === "light") {
+      setTheme(saved);
+    }
+  }, []);
+
+  const changeTheme = (nextTheme: Theme) => {
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    try {
+      localStorage.setItem("brio_theme", nextTheme);
+    } catch {
+      // The selection still applies to this page if browser storage is unavailable.
+    }
+  };
 
   const clearLocalData = () => {
     localStorage.removeItem("brio_profile");
@@ -24,6 +50,36 @@ export default function SettingsPage() {
       </div>
 
       <div className="space-y-6">
+        <section className="border border-[#E4E6EB] bg-white p-6">
+          <fieldset>
+            <legend className="font-display text-base font-semibold text-[#111315]">
+              Theme
+            </legend>
+            <p className="mt-2 text-sm text-[#525866]">Choose how Brio looks on this device.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {themes.map((option) => (
+                <label
+                  key={option.value}
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 ${theme === option.value ? "border-[#10B981] bg-[#10B981]/10" : "border-[#E4E6EB]"}`}
+                >
+                  <input
+                    type="radio"
+                    name="theme"
+                    value={option.value}
+                    checked={theme === option.value}
+                    onChange={() => changeTheme(option.value)}
+                    className="mt-1 accent-[#10B981]"
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold text-[#111315]">{option.label}</span>
+                    <span className="mt-1 block text-xs text-[#525866]">{option.description}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </section>
+
         <section className="border border-[#E4E6EB] bg-white p-6">
           <h2 className="font-display text-base font-semibold text-[#111315]">
             On-device video guarantee

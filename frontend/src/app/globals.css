@@ -7,13 +7,78 @@
 }
 
 :root {
+  color-scheme: light dark;
+  --brio-bg: light-dark(#FAFAF7, #15181d);
+  --brio-surface: light-dark(#ffffff, #20242b);
+  --brio-foreground: light-dark(#111315, #f0f2f5);
+  --brio-muted: light-dark(#525866, #b4bbc7);
+  --brio-subtle: light-dark(#8A919E, #929baa);
+  --brio-border: light-dark(#E4E6EB, #383e48);
+  --brio-soft: light-dark(#EFEFE9, #292e36);
+  --brio-button: light-dark(#111315, #394253);
+}
+
+:root[data-theme="light"] {
   color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {
   min-height: 100vh;
-  background-color: #FAFAF7;
-  color: #111315;
+  background-color: var(--brio-bg);
+  color: var(--brio-foreground);
+}
+
+/* Shared surfaces used throughout the Brio interface. */
+:root [class~="bg-[#FAFAF7]"],
+:root [class~="bg-[#FAFAF7]/95"] {
+  background-color: var(--brio-bg);
+}
+
+:root [class~="bg-white"] {
+  background-color: var(--brio-surface);
+}
+
+:root [class~="bg-[#EFEFE9]"],
+:root [class~="bg-[#E4E6EB]"] {
+  background-color: var(--brio-soft);
+}
+
+:root [class~="bg-[#111315]"] {
+  background-color: var(--brio-button);
+}
+
+:root [class~="text-[#111315]"] {
+  color: var(--brio-foreground);
+}
+
+:root [class~="text-[#525866]"] {
+  color: var(--brio-muted);
+}
+
+:root [class~="text-[#8A919E]"],
+:root [class~="text-[#9CA3AF]"] {
+  color: var(--brio-subtle);
+}
+
+:root [class~="border-[#E4E6EB]"],
+:root [class~="border-[#111315]"] {
+  border-color: var(--brio-border);
+}
+
+:root [class~="hover:bg-[#FAFAF7]"]:hover {
+  background-color: var(--brio-bg);
+}
+
+:root [class~="hover:bg-[#EFEFE9]"]:hover {
+  background-color: var(--brio-soft);
+}
+
+:root [class~="hover:text-[#111315]"]:hover {
+  color: var(--brio-foreground);
 }
 
 .btn-bouncy {

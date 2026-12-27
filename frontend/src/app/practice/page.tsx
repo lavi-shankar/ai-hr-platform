@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FaceLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
 
@@ -118,23 +117,6 @@ function formatTime(seconds: number) {
     .toString()
     .padStart(2, "0");
   return `${mins}:${secs}`;
-}
-
-function Brand() {
-  return (
-    <Link
-      href="/"
-      className="inline-flex items-baseline font-display text-[24px] font-bold tracking-[-0.05em] text-[#111315]"
-      aria-label="brio home"
-    >
-      <span>br</span>
-      <span className="relative inline-flex flex-col items-center leading-none">
-        <span className="mb-[3px] block h-[5px] w-[5px] bg-[#10B981]" aria-hidden="true" />
-        <span className="inline-block h-[12px] w-[3.5px] bg-[#111315]" />
-      </span>
-      <span className="ml-[1px]">o</span>
-    </Link>
-  );
 }
 
 export default function PracticePage() {
@@ -498,24 +480,6 @@ export default function PracticePage() {
 
   return (
     <div className="min-h-screen bg-[#FAFAF7] text-[#111315]">
-      <header className="border-b border-[#E4E6EB] bg-[#FAFAF7]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-6">
-            <Brand />
-            <span className="hidden h-4 w-px bg-[#E4E6EB] sm:block" aria-hidden="true" />
-            <span className="hidden font-mono text-xs text-[#525866] sm:block">
-              Practice Room
-            </span>
-          </div>
-          <Link
-            href="/"
-            className="text-sm font-medium text-[#525866] transition hover:text-[#111315]"
-          >
-            ← Home
-          </Link>
-        </div>
-      </header>
-
       <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
         <div className="mb-6">
           <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-[#111315]">

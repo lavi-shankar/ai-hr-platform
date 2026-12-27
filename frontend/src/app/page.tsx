@@ -143,39 +143,6 @@ function ViewfinderPreview() {
 export default function Home() {
   return (
     <div className="min-h-screen bg-[#FAFAF7] text-[#111315]">
-      <header className="border-b border-[#E4E6EB] bg-[#FAFAF7]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-10">
-            <Brand />
-            <nav
-              aria-label="Main navigation"
-              className="hidden items-center gap-7 text-sm font-medium text-[#525866] sm:flex"
-            >
-              <a href="#features" className="transition hover:text-[#111315]">
-                Features
-              </a>
-              <a href="#how-it-works" className="transition hover:text-[#111315]">
-                How it works
-              </a>
-            </nav>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/login"
-              className="text-sm font-medium text-[#525866] transition hover:text-[#111315]"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup"
-              className="rounded-sm bg-[#111315] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#272B30]"
-            >
-              Get started
-            </Link>
-          </div>
-        </div>
-      </header>
-
       <main>
         <section className="border-b border-[#E4E6EB]">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
@@ -201,6 +168,12 @@ export default function Home() {
                   T&amp;P Host Dashboard
                 </Link>
               </div>
+              <p className="mt-5 text-sm text-[#525866]">
+                New to Brio?{" "}
+                <Link href="/signup" className="font-semibold text-[#111315] underline underline-offset-4">Get started</Link>
+                {" · "}
+                <Link href="/login" className="font-semibold text-[#111315] underline underline-offset-4">Log in</Link>
+              </p>
             </div>
             <ViewfinderPreview />
           </div>

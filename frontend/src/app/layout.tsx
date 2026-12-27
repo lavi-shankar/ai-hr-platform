@@ -33,8 +33,16 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var theme=localStorage.getItem("brio_theme");if(theme==="light"||theme==="dark"||theme==="system")document.documentElement.dataset.theme=theme;}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body
         className="bg-[#FAFAF7] font-sans text-[#111315] antialiased selection:bg-[#10B981]/20 selection:text-[#111315]"
         suppressHydrationWarning
