@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FaceLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 type Moment = { time: string; kind: string; detail: string };
@@ -38,15 +39,19 @@ type SpeechRecognitionWindow = Window & {
 };
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
-const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-const POSE_MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const FACE_MODEL =
+  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const POSE_MODEL =
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 
 function clamp(value: number, low = 0, high = 1) {
   return Math.min(high, Math.max(low, value));
 }
 
 function average(values: number[]) {
-  return values.length ? Math.round(values.reduce((total, value) => total + value, 0) / values.length) : 0;
+  return values.length
+    ? Math.round(values.reduce((total, value) => total + value, 0) / values.length)
+    : 0;
 }
 
 function scoreFace(landmarks: { x: number; y: number; visibility?: number }[] | undefined) {
@@ -67,14 +72,21 @@ function scoreFace(landmarks: { x: number; y: number; visibility?: number }[] | 
   });
   const leftIris = irisCenter(irisL);
   const rightIris = irisCenter(irisR);
-  const eyeOffset = (iris: { x: number; y: number }, outer: number, inner: number, upper: number, lower: number) => {
+  const eyeOffset = (
+    iris: { x: number; y: number },
+    outer: number,
+    inner: number,
+    upper: number,
+    lower: number
+  ) => {
     const eyeWidth = Math.max(0.001, Math.abs(point(outer).x - point(inner).x));
     const eyeHeight = Math.max(0.001, Math.abs(point(upper).y - point(lower).y));
     const centerX = (point(outer).x + point(inner).x) / 2;
     const centerY = (point(upper).y + point(lower).y) / 2;
     return Math.hypot((iris.x - centerX) / eyeWidth, ((iris.y - centerY) / eyeHeight) * 0.35);
   };
-  const gazeOffset = (eyeOffset(leftIris, 33, 133, 159, 145) + eyeOffset(rightIris, 263, 362, 386, 374)) / 2;
+  const gazeOffset =
+    (eyeOffset(leftIris, 33, 133, 159, 145) + eyeOffset(rightIris, 263, 362, 386, 374)) / 2;
   const headScore = 1 - clamp((yawOffset - 0.025) / 0.17);
   const gazeScore = 1 - clamp((gazeOffset - 0.12) / 0.36);
   return Math.round((headScore * 0.55 + gazeScore * 0.45) * 100);
@@ -86,7 +98,8 @@ function scorePose(landmarks: { x: number; y: number; visibility?: number }[] | 
   const shoulderR = landmarks[12];
   const hipL = landmarks[23];
   const hipR = landmarks[24];
-  if ([shoulderL, shoulderR, hipL, hipR].some((point) => (point.visibility ?? 1) < 0.35)) return 0;
+  if ([shoulderL, shoulderR, hipL, hipR].some((point) => (point.visibility ?? 1) < 0.35))
+    return 0;
   const shoulderWidth = Math.max(0.001, Math.abs(shoulderR.x - shoulderL.x));
   const shoulderLevel = 1 - clamp(Math.abs(shoulderR.y - shoulderL.y) / shoulderWidth / 0.35);
   const shoulderMid = { x: (shoulderL.x + shoulderR.x) / 2, y: (shoulderL.y + shoulderR.y) / 2 };
@@ -98,9 +111,30 @@ function scorePose(landmarks: { x: number; y: number; visibility?: number }[] | 
 }
 
 function formatTime(seconds: number) {
-  const mins = Math.floor(seconds / 60).toString().padStart(2, "0");
-  const secs = Math.floor(seconds % 60).toString().padStart(2, "0");
+  const mins = Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, "0");
+  const secs = Math.floor(seconds % 60)
+    .toString()
+    .padStart(2, "0");
   return `${mins}:${secs}`;
+}
+
+function Brand() {
+  return (
+    <Link
+      href="/"
+      className="inline-flex items-baseline font-display text-[24px] font-bold tracking-[-0.05em] text-[#111315]"
+      aria-label="brio home"
+    >
+      <span>br</span>
+      <span className="relative inline-flex flex-col items-center leading-none">
+        <span className="mb-[3px] block h-[5px] w-[5px] bg-[#10B981]" aria-hidden="true" />
+        <span className="inline-block h-[12px] w-[3.5px] bg-[#111315]" />
+      </span>
+      <span className="ml-[1px]">o</span>
+    </Link>
+  );
 }
 
 export default function PracticePage() {
@@ -116,15 +150,17 @@ export default function PracticePage() {
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const answersRef = useRef<TranscriptEntry[]>([]);
   const interviewStartAtRef = useRef(0);
+
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [jobRole, setJobRole] = useState("");
+  const [setupExpanded, setSetupExpanded] = useState(true);
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [generating, setGenerating] = useState(false);
   const [interviewError, setInterviewError] = useState<string | null>(null);
   const [interviewActive, setInterviewActive] = useState(false);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answerText, setAnswerText] = useState("");
-  const [recognitionStatus, setRecognitionStatus] = useState("Microphone not started");
+  const [recognitionStatus, setRecognitionStatus] = useState("Microphone idle");
   const [running, setRunning] = useState(false);
   const [starting, setStarting] = useState(false);
   const [status, setStatus] = useState("Camera off");
@@ -148,17 +184,24 @@ export default function PracticePage() {
     if (!startAtRef.current) return;
     if (interviewActive && questions[questionIndex]) {
       const updated = [...answersRef.current];
-      updated[questionIndex] = { question: questions[questionIndex].question, answer: answerText.trim() };
+      updated[questionIndex] = {
+        question: questions[questionIndex].question,
+        answer: answerText.trim(),
+      };
       answersRef.current = updated;
     }
     const durationSeconds = (Date.now() - startAtRef.current) / 1000;
     const completedTranscript = [...answersRef.current];
-    const spokenAnswers = completedTranscript.map((entry) => entry.answer).join(" ").trim();
+    const spokenAnswers = completedTranscript
+      .map((entry) => entry.answer)
+      .join(" ")
+      .trim();
     const wordCount = spokenAnswers ? spokenAnswers.split(/\s+/).length : 0;
     const interviewMinutes = interviewStartAtRef.current
       ? Math.max((Date.now() - interviewStartAtRef.current) / 60_000, 1 / 60)
       : 0;
     const fillerCount = spokenAnswers.match(/\b(?:um|uh|like|basically|actually)\b/gi)?.length ?? 0;
+
     window.speechSynthesis?.cancel();
     try {
       recognitionRef.current?.abort();
@@ -166,6 +209,7 @@ export default function PracticePage() {
       // Recognition may already have stopped.
     }
     recognitionRef.current = null;
+
     setSummary({
       eye: average(samplesRef.current.eye),
       posture: average(samplesRef.current.posture),
@@ -184,11 +228,14 @@ export default function PracticePage() {
     setStatus("Camera off");
   }, [answerText, interviewActive, questionIndex, questions, releaseResources]);
 
-  useEffect(() => () => {
-    window.speechSynthesis?.cancel();
-    recognitionRef.current?.abort();
-    releaseResources();
-  }, [releaseResources]);
+  useEffect(
+    () => () => {
+      window.speechSynthesis?.cancel();
+      recognitionRef.current?.abort();
+      releaseResources();
+    },
+    [releaseResources]
+  );
 
   const startSession = async (): Promise<boolean> => {
     if (starting || running) return false;
@@ -200,16 +247,24 @@ export default function PracticePage() {
     momentsRef.current = [];
     droppedRef.current = { eye: false, posture: false };
     setStatus("Requesting camera");
+
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera access needs a secure connection (HTTPS or localhost).");
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 1280, height: 720 }, audio: false });
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Camera access requires HTTPS or localhost.");
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: 1280, height: 720 },
+        audio: false,
+      });
       streamRef.current = stream;
       if (!videoRef.current) throw new Error("Video preview could not be started.");
       videoRef.current.srcObject = stream;
       await videoRef.current.play();
       setStatus("Loading on-device models");
 
-      const { FaceLandmarker, FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
+      const { FaceLandmarker, FilesetResolver, PoseLandmarker } = await import(
+        "@mediapipe/tasks-vision"
+      );
       const vision = await FilesetResolver.forVisionTasks(WASM_URL);
       const [face, pose] = await Promise.all([
         FaceLandmarker.createFromOptions(vision, {
@@ -233,14 +288,19 @@ export default function PracticePage() {
 
       const loop = () => {
         const video = videoRef.current;
-        if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !faceRef.current || !poseRef.current) {
+        if (
+          !video ||
+          video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
+          !faceRef.current ||
+          !poseRef.current
+        ) {
           rafRef.current = requestAnimationFrame(loop);
           return;
         }
         const now = performance.now();
         const faceResult = faceRef.current.detectForVideo(video, now);
         const poseResult = poseRef.current.detectForVideo(video, now);
-        const eye = scoreFace(faceResult.faceLandmarks[0]) ;
+        const eye = scoreFace(faceResult.faceLandmarks[0]);
         const posture = scorePose(poseResult.landmarks[0]);
         samplesRef.current.eye.push(eye);
         samplesRef.current.posture.push(posture);
@@ -250,7 +310,11 @@ export default function PracticePage() {
         const addMoment = (key: "eye" | "posture", label: string, value: number) => {
           const dropped = value < 60;
           if (dropped && !droppedRef.current[key]) {
-            momentsRef.current.push({ time: formatTime(elapsed), kind: label, detail: `${label} dropped below 60%` });
+            momentsRef.current.push({
+              time: formatTime(elapsed),
+              kind: label,
+              detail: `${label} dropped below 60%`,
+            });
           }
           droppedRef.current[key] = dropped;
         };
@@ -273,10 +337,15 @@ export default function PracticePage() {
 
   const generateInterview = async () => {
     if (!resumeFile || !jobRole.trim() || generating) return;
+    if (resumeFile.size > 5 * 1024 * 1024) {
+      setInterviewError("Please upload a PDF smaller than 5 MB.");
+      return;
+    }
     setGenerating(true);
     setInterviewError(null);
     setQuestions([]);
     setSummary(null);
+
     try {
       const formData = new FormData();
       formData.append("file", resumeFile);
@@ -292,31 +361,42 @@ export default function PracticePage() {
         try {
           payload = JSON.parse(responseText) as typeof payload;
         } catch {
-          throw new Error("The backend returned malformed JSON. Restart the FastAPI server and try again.");
+          throw new Error("The AI server returned an unexpected response. Please try again.");
         }
       }
       if (!response.ok) {
-        const detail = typeof payload.detail === "string"
-          ? payload.detail
-          : `The backend returned HTTP ${response.status}. Check that FastAPI is running at http://localhost:8000.`;
+        const detail =
+          typeof payload.detail === "string"
+            ? payload.detail
+            : `The AI server returned HTTP ${response.status}. Wait a few seconds and try again.`;
         throw new Error(detail);
       }
       if (!contentType.includes("application/json")) {
-        throw new Error(`The backend returned HTML instead of JSON (HTTP ${response.status}). Start or restart FastAPI from the backend folder, then try again.`);
+        throw new Error(
+          "The AI server is waking up or unavailable. Wait 20 seconds and try again."
+        );
       }
       const returnedQuestions = payload.questions;
-      if (!Array.isArray(returnedQuestions) || returnedQuestions.length !== 5 || returnedQuestions.some((item) => typeof item?.question !== "string")) {
-        throw new Error("The API response did not contain five questions in the expected format.");
+      if (
+        !Array.isArray(returnedQuestions) ||
+        returnedQuestions.length !== 5 ||
+        returnedQuestions.some((item) => typeof item?.question !== "string")
+      ) {
+        throw new Error("Could not parse five questions from the server response.");
       }
       setQuestions(returnedQuestions as InterviewQuestion[]);
       setQuestionIndex(0);
       answersRef.current = [];
       setAnswerText("");
+      setSetupExpanded(false);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Could not generate interview questions.";
-      setInterviewError(cause instanceof TypeError
-        ? "Could not reach FastAPI at http://localhost:8000. Start the backend server and confirm POST /upload-resume appears at http://localhost:8000/docs."
-        : message);
+      const message =
+        cause instanceof Error ? cause.message : "Could not generate interview questions.";
+      setInterviewError(
+        cause instanceof TypeError
+          ? "Could not reach the AI server. It may be waking up—please wait 20–30 seconds and try again."
+          : message
+      );
     } finally {
       setGenerating(false);
     }
@@ -337,7 +417,10 @@ export default function PracticePage() {
     const currentQuestion = questions[questionIndex];
     if (!currentQuestion) return;
     const updated = [...answersRef.current];
-    updated[questionIndex] = { question: currentQuestion.question, answer: answerText.trim() };
+    updated[questionIndex] = {
+      question: currentQuestion.question,
+      answer: answerText.trim(),
+    };
     answersRef.current = updated;
     setAnswerText("");
     if (questionIndex < questions.length - 1) {
@@ -368,14 +451,21 @@ export default function PracticePage() {
     recognition.interimResults = true;
     recognition.onstart = () => setRecognitionStatus("Listening · speak your answer");
     recognition.onerror = () => {
-      if (recognitionRef.current === recognition) setRecognitionStatus("Microphone unavailable · type your answer below");
+      if (recognitionRef.current === recognition)
+        setRecognitionStatus("Microphone unavailable · type your answer below");
     };
     recognition.onend = () => {
-      if (recognitionRef.current === recognition) setRecognitionStatus("Listening paused · you can type or continue");
+      if (recognitionRef.current === recognition)
+        setRecognitionStatus("Listening paused · you can type or continue");
     };
     recognition.onresult = (event) => {
       if (recognitionRef.current !== recognition) return;
-      const recognized = Array.from({ length: event.results.length }, (_, index) => event.results[index][0].transcript).join(" ").trim();
+      const recognized = Array.from(
+        { length: event.results.length },
+        (_, index) => event.results[index][0].transcript
+      )
+        .join(" ")
+        .trim();
       setAnswerText(recognized);
     };
     recognitionRef.current = recognition;
@@ -390,180 +480,481 @@ export default function PracticePage() {
       try {
         recognition.stop();
       } catch {
-        // The recognition service may already have stopped after a browser or microphone error.
+        // Recognition may already have stopped.
       }
       if (recognitionRef.current === recognition) recognitionRef.current = null;
     };
   }, [interviewActive, questionIndex, questions]);
 
+  const liveCue = !running
+    ? null
+    : metrics.eye < 60
+      ? "Bring your gaze back toward the camera lens"
+      : metrics.posture < 60
+        ? "Level your shoulders and sit upright"
+        : "Steady presence · keep going";
+
+  const overallReadiness = summary ? Math.round((summary.eye + summary.posture) / 2) : 0;
+
   return (
-    <main className="min-h-screen bg-[#f5f7fb] px-5 py-8 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-8 flex items-center justify-between">
-          <Link href="/" className="text-sm font-medium text-slate-500 transition hover:text-indigo-700">← Home</Link>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500">Practice mode</span>
-        </header>
-        <div className="mb-7">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-indigo-600">Private, on-device practice</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Build a confident presence</h1>
-          <p className="mt-3 max-w-2xl text-slate-600">Practice facing the camera and keeping a steady, upright posture. Video stays in this browser and isn’t recorded or uploaded. MediaPipe may send usage and performance metrics.</p>
+    <div className="min-h-screen bg-[#FAFAF7] text-[#111315]">
+      <header className="border-b border-[#E4E6EB] bg-[#FAFAF7]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
+          <div className="flex items-center gap-6">
+            <Brand />
+            <span className="hidden h-4 w-px bg-[#E4E6EB] sm:block" aria-hidden="true" />
+            <span className="hidden font-mono text-xs text-[#525866] sm:block">
+              Practice Room
+            </span>
+          </div>
+          <Link
+            href="/"
+            className="text-sm font-medium text-[#525866] transition hover:text-[#111315]"
+          >
+            ← Home
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+        <div className="mb-6">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-[#111315]">
+            Mock interview session
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[#525866]">
+            Your webcam stays strictly inside this browser and is never recorded or uploaded.
+          </p>
         </div>
 
-        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="mb-5">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-indigo-600">Interview setup</p>
-            <h2 className="mt-1 text-xl font-bold">Tailor five questions to your resume</h2>
-            <p className="mt-2 text-sm text-slate-500">The PDF text is sent to the backend and Gemini to generate the interview questions.</p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
-            <label className="block text-sm font-medium text-slate-700">
-              Resume PDF
-              <input
-                type="file"
-                accept="application/pdf,.pdf"
-                disabled={generating || running}
-                onChange={(event) => {
-                  setResumeFile(event.target.files?.[0] ?? null);
-                  setQuestions([]);
-                  setInterviewError(null);
-                }}
-                className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-indigo-700"
-              />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Target job role
-              <input
-                value={jobRole}
-                disabled={generating || running}
-                onChange={(event) => {
-                  setJobRole(event.target.value);
-                  setQuestions([]);
-                  setInterviewError(null);
-                }}
-                placeholder="e.g., Software Engineering Intern"
-                className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none ring-indigo-500 transition placeholder:text-slate-400 focus:ring-2"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={generateInterview}
-              disabled={!resumeFile || !jobRole.trim() || generating || running}
-              className="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {generating ? "Generating…" : "Generate Interview"}
-            </button>
-          </div>
-          {questions.length === 5 && <p role="status" className="mt-4 text-sm font-medium text-emerald-700">Five questions are ready. Start the live interview when you’re set.</p>}
-          {interviewError && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{interviewError}</p>}
+        {/* Setup Bar — collapses cleanly once questions are ready */}
+        <section className="mb-6 border border-[#E4E6EB] bg-white">
+          {!setupExpanded && questions.length === 5 ? (
+            <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="h-2 w-2 bg-[#10B981]" aria-hidden="true" />
+                <span className="font-medium text-[#111315]">
+                  {resumeFile?.name ?? "Resume.pdf"}
+                </span>
+                <span className="text-[#E4E6EB]">/</span>
+                <span className="text-[#525866]">{jobRole}</span>
+                <span className="font-mono text-xs text-[#10B981]">5 questions ready</span>
+              </div>
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => setSetupExpanded(true)}
+                className="border border-[#E4E6EB] px-3 py-1.5 text-xs font-medium text-[#111315] transition hover:border-[#111315] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Change resume / role
+              </button>
+            </div>
+          ) : (
+            <div className="p-5 sm:p-6">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 className="font-display text-lg font-semibold text-[#111315]">
+                    Interview setup
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#525866]">
+                    PDF text is sent to Gemini to generate five role-specific questions.
+                  </p>
+                </div>
+                {questions.length === 5 && (
+                  <button
+                    type="button"
+                    onClick={() => setSetupExpanded(false)}
+                    className="text-xs font-medium text-[#525866] hover:text-[#111315]"
+                  >
+                    Collapse
+                  </button>
+                )}
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+                <label className="block text-xs font-medium text-[#111315]">
+                  Resume PDF (max 5 MB)
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    disabled={generating || running}
+                    onChange={(event) => {
+                      setResumeFile(event.target.files?.[0] ?? null);
+                      setQuestions([]);
+                      setInterviewError(null);
+                    }}
+                    className="mt-1.5 block w-full rounded-sm border border-[#E4E6EB] bg-[#FAFAF7] px-3 py-2 text-sm text-[#111315] file:mr-3 file:rounded-sm file:border-0 file:bg-[#111315] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white"
+                  />
+                </label>
+
+                <label className="block text-xs font-medium text-[#111315]">
+                  Target job role
+                  <input
+                    value={jobRole}
+                    disabled={generating || running}
+                    onChange={(event) => {
+                      setJobRole(event.target.value);
+                      setQuestions([]);
+                      setInterviewError(null);
+                    }}
+                    placeholder="e.g., Software Engineering Intern"
+                    className="mt-1.5 block w-full rounded-sm border border-[#E4E6EB] bg-[#FAFAF7] px-3 py-2.5 text-sm text-[#111315] outline-none transition placeholder:text-[#8A919E] focus:border-[#111315] focus:bg-white"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={generateInterview}
+                  disabled={!resumeFile || !jobRole.trim() || generating || running}
+                  className="rounded-sm bg-[#111315] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#272B30] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {generating ? "Generating…" : "Generate 5 questions"}
+                </button>
+              </div>
+
+              {generating && (
+                <p role="status" className="mt-3 font-mono text-xs text-[#525866]">
+                  Parsing PDF and generating tailored questions… (first request can take ~30s while the server wakes up)
+                </p>
+              )}
+              {interviewError && (
+                <p
+                  role="alert"
+                  className="mt-3 border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
+                >
+                  {interviewError}
+                </p>
+              )}
+            </div>
+          )}
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(260px,0.85fr)]">
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-sm">
-            <div className="relative aspect-video">
-              <video ref={videoRef} autoPlay muted playsInline className="h-full w-full scale-x-[-1] object-cover" />
-              {!running && <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950 px-8 text-center text-white">
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-2xl">◉</div>
-                <p className="text-lg font-semibold">Your camera preview will appear here</p>
-                <p className="mt-2 max-w-sm text-sm text-slate-300">Start when you’re ready. You can stop at any time.</p>
-              </div>}
-              <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/55 px-3 py-1.5 text-xs font-medium text-white backdrop-blur">
-                <span className={`h-2 w-2 rounded-full ${running ? "animate-pulse bg-emerald-400" : "bg-slate-400"}`} />{status}
+        {/* Main 2-column Practice Workspace */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(270px,0.85fr)]">
+          <section className="overflow-hidden border border-[#E4E6EB] bg-white">
+            <div className="relative aspect-video bg-[#111315]">
+              <video
+                ref={videoRef}
+                autoPlay
+                muted
+                playsInline
+                className="h-full w-full scale-x-[-1] object-cover"
+              />
+
+              {/* Viewfinder corner brackets */}
+              <div className="pointer-events-none absolute inset-5">
+                <span className="absolute left-0 top-0 h-4 w-4 border-l-2 border-t-2 border-white/30" />
+                <span className="absolute right-0 top-0 h-4 w-4 border-r-2 border-t-2 border-white/30" />
+                <span className="absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-white/30" />
+                <span className="absolute bottom-0 right-0 h-4 w-4 border-b-2 border-r-2 border-white/30" />
               </div>
-              {running && <div className="absolute bottom-4 left-4 flex gap-2">
-                <span className="rounded-full bg-slate-950/55 px-3 py-1.5 text-xs text-white backdrop-blur">Eye {metrics.eye}%</span>
-                <span className="rounded-full bg-slate-950/55 px-3 py-1.5 text-xs text-white backdrop-blur">Posture {metrics.posture}%</span>
-              </div>}
+
+              {!running && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#111315] px-8 text-center text-white">
+                  <p className="font-display text-lg font-semibold">Camera preview</p>
+                  <p className="mt-1.5 max-w-sm text-sm text-[#9CA3AF]">
+                    {questions.length === 5
+                      ? "Your five questions are ready. Start when you are seated and facing the lens."
+                      : "Upload your resume and enter a role above to unlock the live session."}
+                  </p>
+                </div>
+              )}
+
+              <div className="absolute left-4 top-4 inline-flex items-center gap-2 border border-white/15 bg-[#111315]/85 px-2.5 py-1 font-mono text-xs text-white">
+                <span
+                  className={`h-2 w-2 ${running ? "bg-[#10B981]" : "bg-[#6B7280]"}`}
+                />
+                {status}
+              </div>
+
+              {liveCue && (
+                <div className="absolute bottom-4 left-4 border border-white/15 bg-[#111315]/85 px-3 py-1.5 font-mono text-xs text-white">
+                  {liveCue}
+                </div>
+              )}
             </div>
-            <div className="flex flex-col gap-4 border-t border-white/10 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <div><p className="font-semibold text-slate-900">{running ? "Live interview in progress" : questions.length === 5 ? "Your interview is ready" : "Complete setup to begin"}</p><p className="mt-1 text-sm text-slate-500">No webcam video is saved. Results stay in this page.</p></div>
-              <button type="button" onClick={running ? stopSession : startInterview} disabled={starting || (!running && questions.length !== 5)} className={`rounded-lg px-5 py-3 text-sm font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${running ? "bg-rose-600 hover:bg-rose-700" : "bg-indigo-600 hover:bg-indigo-700"}`}>
-                {running ? "Stop interview" : starting ? "Starting…" : "Start Live Interview"}
+
+            <div className="flex flex-col gap-4 border-t border-[#E4E6EB] bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-[#111315]">
+                  {running
+                    ? "Live interview in progress"
+                    : questions.length === 5
+                      ? "Ready to begin"
+                      : "Complete setup above to begin"}
+                </p>
+                <p className="mt-0.5 text-xs text-[#525866]">
+                  Local browser processing only. No video is saved.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={running ? stopSession : startInterview}
+                disabled={starting || (!running && questions.length !== 5)}
+                className={`rounded-sm px-5 py-2.5 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  running
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : "bg-[#111315] hover:bg-[#272B30]"
+                }`}
+              >
+                {running
+                  ? "End interview"
+                  : starting
+                    ? "Starting camera…"
+                    : "Start Live Interview"}
               </button>
             </div>
           </section>
 
-          <aside className="space-y-4">
-            <MetricCard title="Eye contact" value={metrics.eye} description="Facing and looking toward the camera" icon="◎" />
-            <MetricCard title="Posture" value={metrics.posture} description="Shoulders level and torso upright" icon="↟" />
-            {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"><p className="font-semibold">Couldn’t start</p><p className="mt-1">{error}</p></div>}
+          {/* Right Telemetry Sidebar */}
+          <aside className="flex flex-col gap-4">
+            <RingMetricCard
+              title="Eye contact"
+              value={metrics.eye}
+              description="Facing and looking toward the camera lens"
+              active={running}
+            />
+            <RingMetricCard
+              title="Posture"
+              value={metrics.posture}
+              description="Shoulders level and torso upright"
+              active={running}
+            />
+            {error && (
+              <div
+                role="alert"
+                className="border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+              >
+                <p className="font-semibold">Camera error</p>
+                <p className="mt-1 text-xs leading-5">{error}</p>
+              </div>
+            )}
           </aside>
         </div>
 
-        {interviewActive && questions[questionIndex] && <section className="mt-6 rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><p className="text-sm font-semibold uppercase tracking-[0.14em] text-indigo-600">Question {questionIndex + 1} of {questions.length}</p><h2 className="mt-2 text-xl font-bold leading-snug sm:text-2xl">{questions[questionIndex].question}</h2></div>
-            <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium capitalize text-slate-600">{questions[questionIndex].type.replaceAll("_", " ")}</span>
-          </div>
-          <div className="mt-6 flex items-center gap-2 text-sm text-slate-500" aria-live="polite">
-            <span className={`h-2 w-2 rounded-full ${recognitionStatus.startsWith("Listening ·") ? "animate-pulse bg-rose-500" : "bg-slate-400"}`} />
-            {recognitionStatus}
-          </div>
-          <label className="mt-3 block text-sm font-medium text-slate-700" htmlFor="answer-transcript">Your live transcript <span className="font-normal text-slate-500">(you can edit it or type if the microphone is unavailable)</span></label>
-          <textarea
-            id="answer-transcript"
-            rows={5}
-            value={answerText}
-            onChange={(event) => setAnswerText(event.target.value)}
-            placeholder="Your recognized words will appear here…"
-            className="mt-2 block w-full resize-y rounded-xl border border-slate-300 p-4 text-sm leading-relaxed outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-          />
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-2xl text-xs text-slate-400">Your answer transcript is kept in this page for the session summary. The browser may use its own speech service to recognize microphone audio; audio is not sent to this app’s backend.</p>
-            <button type="button" onClick={nextQuestion} className="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
-              {questionIndex === questions.length - 1 ? "Finish interview" : "Next Question"}
-            </button>
-          </div>
-        </section>}
+        {/* Active Question Card */}
+        {interviewActive && questions[questionIndex] && (
+          <section className="mt-6 border border-[#111315] bg-white p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="font-mono text-xs font-medium text-[#525866]">
+                Question {questionIndex + 1} / {questions.length}
+              </span>
+              <span className="border border-[#E4E6EB] bg-[#FAFAF7] px-2.5 py-1 font-mono text-xs capitalize text-[#111315]">
+                {questions[questionIndex].type.replaceAll("_", " ")}
+              </span>
+            </div>
 
-        {summary && <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><p className="text-sm font-semibold uppercase tracking-[0.14em] text-indigo-600">Session complete</p><h2 className="mt-1 text-2xl font-bold">Your practice summary</h2></div>
-            <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm text-slate-600">{summary.duration}</span>
-          </div>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <SummaryMetric label="Average eye contact" value={summary.eye} />
-            <SummaryMetric label="Average posture score" value={summary.posture} />
-            <SummaryNumber label="Words per minute" value={summary.wpm} />
-            <SummaryNumber label="Filler words" value={summary.fillerCount} />
-          </div>
-          <div className="mt-7">
-            <h3 className="font-semibold">Moments to revisit</h3>
-            {summary.moments.length ? <ul className="mt-3 divide-y divide-slate-100">
-              {summary.moments.map((moment, index) => <li key={`${moment.time}-${moment.kind}-${index}`} className="flex items-center gap-4 py-3 text-sm">
-                <span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-600">{moment.time}</span>
-                <span className="font-medium text-slate-800">{moment.kind}</span><span className="text-slate-500">{moment.detail}</span>
-              </li>)}
-            </ul> : <p className="mt-2 text-sm text-slate-500">No drops below 60% were detected this session.</p>}
-          </div>
-          <div className="mt-7">
-            <h3 className="font-semibold">Interview transcript</h3>
-            {summary.transcript.length ? <ol className="mt-3 space-y-3">
-              {summary.transcript.map((entry, index) => <li key={`${index}-${entry.question}`} className="rounded-xl bg-slate-50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Question {index + 1}</p>
-                <p className="mt-1 font-medium text-slate-800">{entry.question}</p>
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{entry.answer || "No answer transcript captured."}</p>
-              </li>)}
-            </ol> : <p className="mt-2 text-sm text-slate-500">No answers were captured.</p>}
-          </div>
-        </section>}
-        <p className="mt-6 text-center text-xs text-slate-400">Scores are rough practice feedback based on visible landmarks. They are not a measure of ability or performance.</p>
-      </div>
-    </main>
+            <div className="mb-5 h-1 w-full bg-[#E4E6EB]">
+              <div
+                className="h-full bg-[#10B981] transition-all duration-300"
+                style={{ width: `${((questionIndex + 1) / questions.length) * 100}%` }}
+              />
+            </div>
+
+            <h2 className="font-display text-xl font-bold leading-snug text-[#111315] sm:text-2xl">
+              {questions[questionIndex].question}
+            </h2>
+
+            <div className="mt-5 flex items-center gap-2 font-mono text-xs text-[#525866]" aria-live="polite">
+              <span
+                className={`h-2 w-2 ${
+                  recognitionStatus.startsWith("Listening ·") ? "bg-[#10B981]" : "bg-[#9CA3AF]"
+                }`}
+              />
+              {recognitionStatus}
+            </div>
+
+            <label
+              className="mt-4 block text-xs font-medium text-[#111315]"
+              htmlFor="answer-transcript"
+            >
+              Live answer transcript{" "}
+              <span className="font-normal text-[#525866]">
+                (editable if your mic misses a word)
+              </span>
+            </label>
+            <textarea
+              id="answer-transcript"
+              rows={4}
+              value={answerText}
+              onChange={(event) => setAnswerText(event.target.value)}
+              placeholder="Your spoken answer will appear here…"
+              className="mt-1.5 block w-full resize-y rounded-sm border border-[#E4E6EB] bg-[#FAFAF7] p-3.5 text-sm leading-relaxed text-[#111315] outline-none transition focus:border-[#111315] focus:bg-white"
+            />
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+              <p className="max-w-xl text-xs text-[#525866]">
+                Transcript stays in this browser for your end-of-session summary.
+              </p>
+              <button
+                type="button"
+                onClick={nextQuestion}
+                className="rounded-sm bg-[#111315] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#272B30]"
+              >
+                {questionIndex === questions.length - 1 ? "Finish & view summary" : "Next question →"}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Session Summary */}
+        {summary && (
+          <section className="mt-6 border border-[#E4E6EB] bg-white p-6 sm:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E4E6EB] pb-5">
+              <div>
+                <h2 className="font-display text-2xl font-bold text-[#111315]">
+                  Session summary
+                </h2>
+                <p className="mt-1 text-sm text-[#525866]">
+                  {overallReadiness >= 80
+                    ? "Strong delivery — meets the 80% Green Flag readiness threshold."
+                    : "Review the timestamps below to sharpen your presence before the next round."}
+                </p>
+              </div>
+              <div className="flex items-center gap-3 font-mono text-xs">
+                <span className="border border-[#E4E6EB] bg-[#FAFAF7] px-3 py-1.5 text-[#111315]">
+                  Duration {summary.duration}
+                </span>
+                {overallReadiness >= 80 && (
+                  <span className="bg-[#10B981] px-3 py-1.5 font-semibold text-white">
+                    Green Flag · {overallReadiness}%
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-6 grid border-t border-l border-[#E4E6EB] sm:grid-cols-2 xl:grid-cols-4">
+              <SummaryCell label="Average eye contact" value={`${summary.eye}%`} />
+              <SummaryCell label="Average posture" value={`${summary.posture}%`} />
+              <SummaryCell label="Speaking pace" value={`${summary.wpm} WPM`} />
+              <SummaryCell label="Filler words" value={`${summary.fillerCount}`} />
+            </div>
+
+            <div className="mt-8">
+              <h3 className="font-display text-base font-semibold text-[#111315]">
+                Moments to revisit
+              </h3>
+              {summary.moments.length ? (
+                <ul className="mt-3 divide-y divide-[#E4E6EB] border-y border-[#E4E6EB]">
+                  {summary.moments.map((moment, index) => (
+                    <li
+                      key={`${moment.time}-${moment.kind}-${index}`}
+                      className="flex flex-wrap items-center gap-4 py-3 text-sm"
+                    >
+                      <span className="bg-[#FAFAF7] px-2 py-0.5 font-mono text-xs text-[#111315]">
+                        {moment.time}
+                      </span>
+                      <span className="font-medium text-[#111315]">{moment.kind}</span>
+                      <span className="text-[#525866]">{moment.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-[#525866]">
+                  No drops below 60% were detected during this session.
+                </p>
+              )}
+            </div>
+
+            <div className="mt-8">
+              <h3 className="font-display text-base font-semibold text-[#111315]">
+                Interview transcript
+              </h3>
+              {summary.transcript.length ? (
+                <ol className="mt-3 space-y-3">
+                  {summary.transcript.map((entry, index) => (
+                    <li
+                      key={`${index}-${entry.question}`}
+                      className="border border-[#E4E6EB] bg-[#FAFAF7] p-4"
+                    >
+                      <p className="font-mono text-xs text-[#525866]">
+                        Question {index + 1}
+                      </p>
+                      <p className="mt-1 font-medium text-[#111315]">{entry.question}</p>
+                      <p className="mt-2.5 whitespace-pre-wrap text-sm leading-relaxed text-[#525866]">
+                        {entry.answer || "No answer transcript captured."}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-2 text-sm text-[#525866]">No answers were captured.</p>
+              )}
+            </div>
+          </section>
+        )}
+
+        <p className="mt-8 text-xs text-[#525866]">
+          Scores are rough practice estimates based on visible landmarks and are not a measure of ability.
+        </p>
+      </main>
+    </div>
   );
 }
 
-function MetricCard({ title, value, description, icon }: { title: string; value: number; description: string; icon: string }) {
-  return <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-    <div className="flex items-start justify-between"><div><p className="text-sm font-medium text-slate-500">{title}</p><p className="mt-2 text-4xl font-bold tracking-tight text-slate-900">{value}<span className="text-2xl text-slate-400">%</span></p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-xl text-indigo-600">{icon}</span></div>
-    <p className="mt-3 text-sm text-slate-500">{description}</p>
-    <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-500 transition-all duration-300" style={{ width: `${value}%` }} /></div>
-  </div>;
+function RingMetricCard({
+  title,
+  value,
+  description,
+  active,
+}: {
+  title: string;
+  value: number;
+  description: string;
+  active: boolean;
+}) {
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (value / 100) * circumference;
+  const strokeColor = !active
+    ? "#D1D5DB"
+    : value >= 75
+      ? "#10B981"
+      : value >= 60
+        ? "#D97706"
+        : "#DC2626";
+
+  return (
+    <div className="border border-[#E4E6EB] bg-white p-5">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-[#525866]">{title}</p>
+          <p className="mt-1 font-mono text-3xl font-semibold text-[#111315]">
+            {value}
+            <span className="text-lg text-[#8A919E]">%</span>
+          </p>
+        </div>
+        <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            stroke="#E4E6EB"
+            strokeWidth="4"
+          />
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth="4"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            className="transition-all duration-300"
+          />
+        </svg>
+      </div>
+      <p className="mt-3 text-xs leading-5 text-[#525866]">{description}</p>
+    </div>
+  );
 }
 
-function SummaryMetric({ label, value }: { label: string; value: number }) {
-  return <div className="rounded-xl bg-slate-50 p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value}<span className="text-xl font-medium text-slate-400">%</span></p><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-indigo-500" style={{ width: `${value}%` }} /></div></div>;
-}
-
-function SummaryNumber({ label, value }: { label: string; value: number }) {
-  return <div className="rounded-xl bg-slate-50 p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p><p className="mt-3 text-xs text-slate-400">{label === "Words per minute" ? "Based on the full interview" : "Um · uh · like · basically · actually"}</p></div>;
+function SummaryCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="border-r border-b border-[#E4E6EB] bg-[#FAFAF7] p-5">
+      <p className="text-xs font-medium text-[#525866]">{label}</p>
+      <p className="mt-2 font-mono text-2xl font-semibold text-[#111315]">{value}</p>
+    </div>
+  );
 }
