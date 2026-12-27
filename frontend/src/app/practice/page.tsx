@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FaceLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 type Moment = { time: string; kind: string; detail: string };
 type Metrics = { eye: number; posture: number };
@@ -280,7 +281,7 @@ export default function PracticePage() {
       const formData = new FormData();
       formData.append("file", resumeFile);
       formData.append("job_role", jobRole.trim());
-      const response = await fetch("http://localhost:8000/upload-resume", {
+      const response = await fetch(`${API_URL}/upload-resume`, {
         method: "POST",
         body: formData,
       });
