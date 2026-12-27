@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { saveSessionHistory } from "@/lib/sessionHistory";
 import type { FaceLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -192,6 +193,18 @@ export default function PracticePage() {
     }
     recognitionRef.current = null;
 
+    if (interviewActive && questionIndex === questions.length - 1 && completedTranscript.some((entry) => entry.answer)) {
+      saveSessionHistory({
+        id: String(Date.now()),
+        date: new Date().toISOString(),
+        role: jobRole.trim() || "Practice interview",
+        duration: formatTime(durationSeconds),
+        eye: average(samplesRef.current.eye),
+        posture: average(samplesRef.current.posture),
+        wpm: interviewMinutes ? Math.round(wordCount / interviewMinutes) : 0,
+        fillers: fillerCount,
+      });
+    }
     setSummary({
       eye: average(samplesRef.current.eye),
       posture: average(samplesRef.current.posture),
@@ -208,7 +221,7 @@ export default function PracticePage() {
     releaseResources();
     setRunning(false);
     setStatus("Camera off");
-  }, [answerText, interviewActive, questionIndex, questions, releaseResources]);
+  }, [answerText, interviewActive, jobRole, questionIndex, questions, releaseResources]);
 
   useEffect(
     () => () => {

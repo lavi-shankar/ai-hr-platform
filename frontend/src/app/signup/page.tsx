@@ -49,20 +49,21 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/80 p-8 shadow-xl">
+    <div className="brio-account-page flex min-h-[calc(100dvh-7rem)] items-center justify-center px-4 py-10 lg:min-h-[calc(100dvh-5rem)]">
+      <div className="brio-account-card w-full max-w-md rounded-xl border p-6 shadow-sm sm:p-8">
         <div className="mb-6 text-center">
-          <Link href="/" className="text-2xl font-bold tracking-tight text-white">
+          <Link href="/" className="font-display text-2xl font-bold tracking-tight">
             Brio
           </Link>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">Create your account</h1>
+          <p className="brio-account-muted mt-2 text-sm">
             Create your account to start practicing or evaluating candidates
           </p>
         </div>
 
         <form onSubmit={handleSignup} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">
+            <label className="brio-account-muted mb-1 block text-sm font-medium">
               Full Name
             </label>
             <input
@@ -71,12 +72,12 @@ export default function SignupPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Aarav Sharma"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="brio-account-input w-full rounded-md border px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">
+            <label className="brio-account-muted mb-1 block text-sm font-medium">
               Email
             </label>
             <input
@@ -85,12 +86,12 @@ export default function SignupPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@college.edu"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="brio-account-input w-full rounded-md border px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">
+            <label className="brio-account-muted mb-1 block text-sm font-medium">
               Password
             </label>
             <input
@@ -100,34 +101,30 @@ export default function SignupPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="brio-account-input w-full rounded-md border px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="brio-account-muted mb-2 block text-sm font-medium">
               I am signing up as
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setRole("student")}
-                className={`rounded-lg border px-3 py-2.5 text-sm font-medium transition ${
-                  role === "student"
-                    ? "border-indigo-500 bg-indigo-500/20 text-indigo-300"
-                    : "border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-600"
-                }`}
+                className="brio-account-choice rounded-md border px-3 py-2.5 text-sm font-medium transition"
+                data-selected={role === "student"}
+                aria-pressed={role === "student"}
               >
                 Student
               </button>
               <button
                 type="button"
                 onClick={() => setRole("recruiter")}
-                className={`rounded-lg border px-3 py-2.5 text-sm font-medium transition ${
-                  role === "recruiter"
-                    ? "border-indigo-500 bg-indigo-500/20 text-indigo-300"
-                    : "border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-600"
-                }`}
+                className="brio-account-choice rounded-md border px-3 py-2.5 text-sm font-medium transition"
+                data-selected={role === "recruiter"}
+                aria-pressed={role === "recruiter"}
               >
                 T&amp;P / Recruiter
               </button>
@@ -135,13 +132,13 @@ export default function SignupPage() {
           </div>
 
           {error && (
-            <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            <div className="brio-account-error rounded-md border px-3 py-2 text-sm">
               {error}
             </div>
           )}
 
           {message && (
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+            <div className="brio-account-success rounded-md border px-3 py-2 text-sm">
               {message}
             </div>
           )}
@@ -149,15 +146,15 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+            className="brio-account-submit btn-bouncy w-full rounded-md py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Creating account..." : "Create Account"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-400">
+        <p className="brio-account-muted mt-6 text-center text-sm">
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-indigo-400 hover:underline">
+          <Link href="/login" className="brio-account-link font-medium hover:underline">
             Log in
           </Link>
         </p>

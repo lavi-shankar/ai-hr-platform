@@ -14,6 +14,7 @@
   --brio-muted: light-dark(#525866, #b4bbc7);
   --brio-subtle: light-dark(#8A919E, #929baa);
   --brio-border: light-dark(#E4E6EB, #383e48);
+  --brio-strong-border: light-dark(#111315, #8b95a5);
   --brio-soft: light-dark(#EFEFE9, #292e36);
   --brio-button: light-dark(#111315, #394253);
 }
@@ -64,9 +65,25 @@ body {
   color: var(--brio-subtle);
 }
 
-:root [class~="border-[#E4E6EB]"],
-:root [class~="border-[#111315]"] {
+:root [class~="border-[#E4E6EB]"] {
   border-color: var(--brio-border);
+}
+
+:root [class~="border-[#111315]"] {
+  border-color: var(--brio-strong-border);
+}
+
+:root [class~="bg-[#111315]"][class~="hover:bg-[#272B30]"]:hover,
+:root [class~="bg-[#111315]"][class~="hover:bg-[#262A30]"]:hover {
+  background-color: light-dark(#272B30, #4a566a);
+}
+
+:root [class~="text-[#111315]"][class~="hover:text-[#10B981]"]:hover {
+  color: #10B981;
+}
+
+:root [class~="border-[#E4E6EB]"][class~="focus:border-[#111315]"]:focus {
+  border-color: var(--brio-foreground);
 }
 
 :root [class~="hover:bg-[#FAFAF7]"]:hover {
@@ -79,6 +96,73 @@ body {
 
 :root [class~="hover:text-[#111315]"]:hover {
   color: var(--brio-foreground);
+}
+
+.brio-account-page {
+  background: var(--brio-bg);
+  color: var(--brio-foreground);
+}
+
+.brio-account-card {
+  background: var(--brio-surface);
+  border-color: var(--brio-border);
+}
+
+.brio-account-muted {
+  color: var(--brio-muted);
+}
+
+.brio-account-input,
+.brio-account-choice {
+  background: var(--brio-bg);
+  color: var(--brio-foreground);
+  border-color: var(--brio-border);
+}
+
+.brio-account-input::placeholder {
+  color: var(--brio-subtle);
+}
+
+.brio-account-input:focus-visible,
+.brio-account-choice:focus-visible,
+.brio-account-submit:focus-visible {
+  outline: 2px solid #10B981;
+  outline-offset: 2px;
+}
+
+.brio-account-choice {
+  color: var(--brio-muted);
+}
+
+.brio-account-choice[data-selected="true"] {
+  border-color: #10B981;
+  background: light-dark(#e7f7f0, #17392f);
+  color: var(--brio-foreground);
+}
+
+.brio-account-submit {
+  background: var(--brio-button);
+  color: white;
+}
+
+.brio-account-submit:hover:not(:disabled) {
+  background: light-dark(#272B30, #4a566a);
+}
+
+.brio-account-link {
+  color: light-dark(#047857, #34d399);
+}
+
+.brio-account-error {
+  background: light-dark(#fff1f2, #3b2026);
+  border-color: light-dark(#fecdd3, #713442);
+  color: light-dark(#9f1239, #fda4af);
+}
+
+.brio-account-success {
+  background: light-dark(#ecfdf5, #17392f);
+  border-color: light-dark(#a7f3d0, #28604c);
+  color: light-dark(#065f46, #6ee7b7);
 }
 
 .btn-bouncy {

@@ -34,20 +34,21 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/80 p-8 shadow-xl">
+    <div className="brio-account-page flex min-h-[calc(100dvh-7rem)] items-center justify-center px-4 py-10 lg:min-h-[calc(100dvh-5rem)]">
+      <div className="brio-account-card w-full max-w-md rounded-xl border p-6 shadow-sm sm:p-8">
         <div className="mb-6 text-center">
-          <Link href="/" className="text-2xl font-bold tracking-tight text-white">
+          <Link href="/" className="font-display text-2xl font-bold tracking-tight">
             Brio
           </Link>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">Log in</h1>
+          <p className="brio-account-muted mt-2 text-sm">
             Welcome back. Sign in to your account
           </p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">
+            <label className="brio-account-muted mb-1 block text-sm font-medium">
               Email
             </label>
             <input
@@ -56,12 +57,12 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@college.edu"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="brio-account-input w-full rounded-md border px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-1">
+            <label className="brio-account-muted mb-1 block text-sm font-medium">
               Password
             </label>
             <input
@@ -70,12 +71,12 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="brio-account-input w-full rounded-md border px-3.5 py-2.5 text-sm"
             />
           </div>
 
           {error && (
-            <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            <div className="brio-account-error rounded-md border px-3 py-2 text-sm">
               {error}
             </div>
           )}
@@ -83,15 +84,15 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+            className="brio-account-submit btn-bouncy w-full rounded-md py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-400">
+        <p className="brio-account-muted mt-6 text-center text-sm">
           Don&apos;t have an account?{" "}
-          <Link href="/signup" className="font-medium text-indigo-400 hover:underline">
+          <Link href="/signup" className="brio-account-link font-medium hover:underline">
             Sign up
           </Link>
         </p>
